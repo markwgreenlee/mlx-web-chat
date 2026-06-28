@@ -1,20 +1,14 @@
-import { useEffect } from 'react';
 import { useStore } from './lib/store';
-import { newConversation } from './lib/reducer';
 import { Sidebar } from './components/Sidebar';
 import { ChatView } from './components/ChatView';
 import { SettingsPanel } from './components/SettingsPanel';
 
 export default function App() {
-  const { state, dispatch } = useStore();
+  const { state } = useStore();
 
-  // Ensure there is always an active conversation.
-  useEffect(() => {
-    if (!state.activeId) {
-      dispatch({ type: 'NEW_CHAT', conversation: newConversation() });
-    }
-  }, [state.activeId, dispatch]);
-
+  // The store guarantees an initial conversation on first load. If the user
+  // deletes every conversation, the empty state below is shown and they can
+  // start a new one from the sidebar.
   const active = state.conversations.find((c) => c.id === state.activeId) ?? null;
 
   return (

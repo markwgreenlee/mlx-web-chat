@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { AppState } from '../types';
-import { reducer, initialState, type Action } from './reducer';
+import { reducer, newConversation, type Action } from './reducer';
 import { loadState, saveState } from './storage';
 
 interface StoreValue {
@@ -17,8 +17,15 @@ interface StoreValue {
 const StoreContext = createContext<StoreValue | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
+  // Initialize once: load persisted state, or start with a single empty
+  // conversation. Doing this in the lazy initializer (rather than a mount
+  // effect) guarantees exactly one conversation even under StrictMode's
+  // double-invoked effects in development.
   const [state, dispatch] = useReducer(reducer, undefined, () => {
-    return loadState() ?? initialState();
+    const loaded = loadState();
+    if (loaded && loaded.conversations.length > 0) return loaded;
+    const conv = newConversation();
+    return { conversations: [conv], activeId: conv.id };
   });
 
   useEffect(() => {
