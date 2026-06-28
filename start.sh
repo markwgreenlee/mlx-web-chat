@@ -1,16 +1,46 @@
 #!/usr/bin/env bash
-# Launch the MLX OpenAI-compatible server using the `mlx` conda env's Python.
-# We call the env interpreter by absolute path rather than `conda run`/`conda
-# activate`, which on this machine resolve `python` to the system Python 2.7.
+# Launch the MLX OpenAI-compatible server (mlx_lm.server) on 127.0.0.1:8080.
+#
+# Finding the right Python: this needs a Python that has `mlx-lm` installed.
+#   1. If MLX_PYTHON is set, use it (point it at your env's python).
+#   2. Else use `python3` if it can import mlx_lm (e.g. you've activated a venv
+#      or conda env that has mlx-lm).
+#   3. Else fall back to a common conda location (/opt/anaconda3/envs/mlx).
+# Override anytime, e.g.:  MLX_PYTHON=/path/to/env/bin/python ./start.sh
 set -euo pipefail
 
-MLX_PYTHON="${MLX_PYTHON:-/opt/anaconda3/envs/mlx/bin/python}"
+HOST="${MLX_HOST:-127.0.0.1}"
+PORT="${MLX_PORT:-8080}"
 
-if [ ! -x "$MLX_PYTHON" ]; then
-  echo "MLX Python not found at $MLX_PYTHON" >&2
-  echo "Set MLX_PYTHON to your mlx env's python, e.g.:" >&2
-  echo "  MLX_PYTHON=\$(conda run -n mlx which python) ./start.sh" >&2
+find_python() {
+  if [ -n "${MLX_PYTHON:-}" ]; then
+    echo "$MLX_PYTHON"; return
+  fi
+  if python3 -c 'import mlx_lm' >/dev/null 2>&1; then
+    command -v python3; return
+  fi
+  if [ -x /opt/anaconda3/envs/mlx/bin/python ] \
+     && /opt/anaconda3/envs/mlx/bin/python -c 'import mlx_lm' >/dev/null 2>&1; then
+    echo /opt/anaconda3/envs/mlx/bin/python; return
+  fi
+  echo ""
+}
+
+PY="$(find_python)"
+
+if [ -z "$PY" ] || ! "$PY" -c 'import mlx_lm' >/dev/null 2>&1; then
+  cat >&2 <<'EOF'
+Could not find a Python with mlx-lm installed.
+
+Install it (Apple Silicon Mac required), e.g.:
+  python3 -m venv .venv && source .venv/bin/activate
+  pip install mlx-lm
+
+Then either run start.sh from that activated environment, or point MLX_PYTHON at it:
+  MLX_PYTHON=/path/to/env/bin/python ./start.sh
+EOF
   exit 1
 fi
 
-exec "$MLX_PYTHON" -m mlx_lm.server --host 127.0.0.1 --port 8080
+echo "Starting mlx_lm.server with: $PY  (http://$HOST:$PORT)"
+exec "$PY" -m mlx_lm.server --host "$HOST" --port "$PORT"
