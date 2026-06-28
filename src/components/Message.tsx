@@ -4,7 +4,13 @@ import rehypeHighlight from 'rehype-highlight';
 import type { Message } from '../types';
 import 'highlight.js/styles/github-dark.css';
 
-export function MessageView({ message }: { message: Message }) {
+export function MessageView({
+  message,
+  onRetry,
+}: {
+  message: Message;
+  onRetry?: () => void;
+}) {
   return (
     <div className={`msg msg-${message.role}`}>
       <div className="msg-role">{message.role}</div>
@@ -12,7 +18,16 @@ export function MessageView({ message }: { message: Message }) {
         <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>
           {message.content}
         </ReactMarkdown>
-        {message.error && <div className="msg-error">⚠ {message.error}</div>}
+        {message.error && (
+          <div className="msg-error">
+            ⚠ {message.error}
+            {onRetry && (
+              <button className="btn-retry" onClick={onRetry}>
+                Retry
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

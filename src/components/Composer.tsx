@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 
 interface Props {
   streaming: boolean;
@@ -6,14 +6,30 @@ interface Props {
   onStop: () => void;
 }
 
+const MAX_HEIGHT = 200;
+
 export function Composer({ streaming, onSend, onStop }: Props) {
   const [text, setText] = useState('');
+  const taRef = useRef<HTMLTextAreaElement>(null);
+
+  // Grow the textarea with its content, up to MAX_HEIGHT (then scroll).
+  function autoGrow() {
+    const ta = taRef.current;
+    if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = `${Math.min(ta.scrollHeight, MAX_HEIGHT)}px`;
+  }
+
+  function setValue(value: string) {
+    setText(value);
+    requestAnimationFrame(autoGrow);
+  }
 
   function submit() {
     const trimmed = text.trim();
     if (!trimmed || streaming) return;
     onSend(trimmed);
-    setText('');
+    setValue('');
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -26,9 +42,10 @@ export function Composer({ streaming, onSend, onStop }: Props) {
   return (
     <div className="composer">
       <textarea
+        ref={taRef}
         value={text}
         placeholder="Message… (Enter to send, Shift+Enter for newline)"
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => setValue(e.target.value)}
         onKeyDown={onKeyDown}
         rows={1}
       />

@@ -5,7 +5,7 @@ import { Composer } from './Composer';
 import { useChatStream } from '../hooks/useChatStream';
 
 export function ChatView({ conv }: { conv: Conversation }) {
-  const { send, stop, streaming } = useChatStream();
+  const { send, retry, stop, streaming } = useChatStream();
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -19,7 +19,13 @@ export function ChatView({ conv }: { conv: Conversation }) {
           <div className="empty">Start the conversation below.</div>
         )}
         {conv.messages.map((m) => (
-          <MessageView key={m.id} message={m} />
+          <MessageView
+            key={m.id}
+            message={m}
+            onRetry={
+              m.error && !streaming ? () => retry(conv, m.id) : undefined
+            }
+          />
         ))}
         <div ref={endRef} />
       </div>

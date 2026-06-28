@@ -28,8 +28,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return { conversations: [conv], activeId: conv.id };
   });
 
+  // Debounce persistence: streaming dispatches one state update per token, so
+  // saving on every change would re-serialize the whole store per token.
   useEffect(() => {
-    saveState(state);
+    const id = setTimeout(() => saveState(state), 300);
+    return () => clearTimeout(id);
   }, [state]);
 
   return (

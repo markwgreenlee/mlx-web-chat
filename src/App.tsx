@@ -16,7 +16,7 @@ export default function App() {
       <Sidebar />
       {active ? (
         <>
-          <ChatView conv={active} />
+          <ChatView key={active.id} conv={active} />
           <SettingsPanel conv={active} />
         </>
       ) : (
