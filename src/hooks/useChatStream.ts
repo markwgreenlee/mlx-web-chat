@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { Conversation, Message } from '../types';
 import { useStore } from '../lib/store';
 import { uid } from '../lib/reducer';
-import { buildRequestBody, postChat } from '../lib/api';
+import { buildRequestBody, postChat, readErrorMessage } from '../lib/api';
 import { createSSEParser } from '../lib/sseParser';
 
 const UNREACHABLE =
@@ -36,8 +36,14 @@ export function useChatStream() {
         // The frontend talks to mlx_lm.server through Vite's /v1 proxy; when the
         // server is down the proxy answers 5xx (not a fetch TypeError), so treat
         // any 5xx as "server unreachable".
+        if (res.status >= 500) throw new Error(UNREACHABLE);
+        // Otherwise the body usually explains the status — notably mlx_lm's 404,
+        // which is how it reports every model-load failure.
+        const detail = await readErrorMessage(res);
         throw new Error(
-          res.status >= 500 ? UNREACHABLE : `Server responded ${res.status}`,
+          detail
+            ? `Server responded ${res.status}: ${detail}`
+            : `Server responded ${res.status}`,
         );
       }
       const reader = res.body.getReader();

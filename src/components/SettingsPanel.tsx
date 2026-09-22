@@ -35,7 +35,9 @@ export function SettingsPanel({ conv }: { conv: Conversation }) {
             type="text"
             value={s.model}
             placeholder="org/model-mlx-4bit"
-            onChange={(e) => update({ model: e.target.value })}
+            // Trimmed on entry: ids arrive by paste, and mlx_lm rejects a repo
+            // id with surrounding whitespace.
+            onChange={(e) => update({ model: e.target.value.trim() })}
           />
         </label>
       )}
