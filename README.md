@@ -59,6 +59,17 @@ MLX_PYTHON=/path/to/env/bin/python ./start.sh
 
 You can also override the bind address with `MLX_HOST` / `MLX_PORT`.
 
+`start.sh` also defaults `MLX_MPI_LIBNAME` to a nonexistent path. `mlx_lm.server`
+calls `mx.distributed.init()` on startup, which loads `libmpi.dylib`. With a
+conda-based Python, that can resolve to conda's MPICH. MLX requires Open MPI, so
+it aborts (exit 134) before the server ever starts listening.
+This app is single-process, so the lookup is switched off. If you have Open MPI
+installed and want it used:
+
+```bash
+MLX_MPI_LIBNAME=libmpi.dylib ./start.sh
+```
+
 **Terminal 2 — the web app**
 
 ```bash
