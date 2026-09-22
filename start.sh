@@ -12,6 +12,14 @@ set -euo pipefail
 HOST="${MLX_HOST:-127.0.0.1}"
 PORT="${MLX_PORT:-8080}"
 
+# mlx_lm.server calls mx.distributed.init() on startup, which dlopens
+# libmpi.dylib. With a conda-based Python that can resolve to conda's MPICH;
+# MLX requires Open MPI and aborts (SIGABRT) before the server ever listens.
+# This UI is single-process, so point the MPI lookup at nothing by default.
+# To really use MPI (with Open MPI installed):
+#   MLX_MPI_LIBNAME=libmpi.dylib ./start.sh
+export MLX_MPI_LIBNAME="${MLX_MPI_LIBNAME:-/nonexistent/libmpi.dylib}"
+
 find_python() {
   if [ -n "${MLX_PYTHON:-}" ]; then
     echo "$MLX_PYTHON"; return
